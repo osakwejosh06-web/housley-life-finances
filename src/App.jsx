@@ -11,7 +11,6 @@ import mortgageImg from "./assets/services/mortgage-protection.jpg";
 import taxFreeImg from "./assets/services/tax-free-retirement.jpg";
 import secureRetirementImg from "./assets/services/secure-retirement.jpg";
 import infiniteBankingImg from "./assets/services/infinite-banking.jpg";
-import childrensWholeLifeImg from "./assets/services/childrens-whole-life.jpg";
 
 import LifeInsurance from "./pages/LifeInsurance.jsx";
 import FinalExpense from "./pages/FinalExpense.jsx";
@@ -66,7 +65,7 @@ const services = [
   },
   {
     icon: HeartHandshake,
-    image: childrensWholeLifeImg,
+    image: lifeInsuranceImg,
     title: "Children's Whole Life",
     text: "Permanent life insurance for children ages 14 days through 17 years, with coverage from $5,000 to $50,000 and options to increase coverage later.",
     link: "/childrens-whole-life",
@@ -396,9 +395,9 @@ function ChildrensWholeLife() {
 
           <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-white/10 p-4 shadow-2xl">
             <img
-              src={childrensWholeLifeImg}
-              alt="Parents lifting their smiling baby outdoors"
-              className="h-[420px] w-full rounded-[1.5rem] object-cover object-center"
+              src={lifeInsuranceImg}
+              alt="Family discussing children's whole life insurance"
+              className="h-[420px] w-full rounded-[1.5rem] object-cover"
             />
           </div>
         </div>

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Routes, Route, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import logo from "./assets/logo.png";
+import logo from "./assets/Logo.png";
 import williamPhoto from "./assets/william-housley.jpg";
 import carrierLogosImg from "./assets/carrier-logos.png";
 

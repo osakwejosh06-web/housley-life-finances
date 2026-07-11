@@ -1,593 +1,399 @@
-import React, { useState } from "react";
-import { Routes, Route, Link } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  BadgeCheck,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Globe2,
+  HeartHandshake,
+  Home,
+  Mail,
+  MapPin,
+  Menu,
+  Phone,
+  PiggyBank,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+
 import logo from "./assets/Logo.png";
 import williamPhoto from "./assets/william-housley.jpg";
 import carrierLogosImg from "./assets/carrier-logos.png";
-
 import lifeInsuranceImg from "./assets/services/life-insurance.jpg";
 import finalExpenseImg from "./assets/services/final-expense.jpg";
 import mortgageImg from "./assets/services/mortgage-protection.jpg";
+import childrensImg from "./assets/services/childrens-whole-life.jpg";
 import taxFreeImg from "./assets/services/tax-free-retirement.jpg";
 import secureRetirementImg from "./assets/services/secure-retirement.jpg";
 import infiniteBankingImg from "./assets/services/infinite-banking.jpg";
 
-import LifeInsurance from "./pages/LifeInsurance.jsx";
-import FinalExpense from "./pages/FinalExpense.jsx";
-import MortgageProtection from "./pages/MortgageProtection.jsx";
-import TaxFreeRetirement from "./pages/TaxFreeRetirement.jsx";
-import SecureRetirement from "./pages/SecureRetirement.jsx";
-import InfiniteBanking from "./pages/InfiniteBanking.jsx";
+const WEB3FORMS_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || "";
 
-import {
-  Phone,
-  Mail,
-  MapPin,
-  BadgeCheck,
-  HeartHandshake,
-  Home,
-  PiggyBank,
-  ShieldCheck,
-  CalendarDays,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
-  ChevronLeft,
-  ChevronRight,
-  Globe2,
-  Menu,
-} from "lucide-react";
-
-const WEB3FORMS_ACCESS_KEY = "PASTE_YOUR_WEB3FORMS_ACCESS_KEY_HERE";
-
-const services = [
+const serviceData = [
   {
+    slug: "life-insurance",
+    title: "Life Insurance",
     icon: HeartHandshake,
     image: lifeInsuranceImg,
-    title: "Life Insurance",
-    text: "Secure continued protection for your family, ensuring they remain covered even if you switch employer.",
-    link: "/life-insurance",
+    summary: "Protect your family with coverage designed around income, debts, future goals, and long-term stability.",
+    description:
+      "Life insurance can help replace income, pay a mortgage, cover final expenses, support education costs, and leave a lasting legacy.",
+    highlights: ["Term and permanent options", "Income replacement", "Mortgage and debt protection", "Family legacy planning"],
   },
   {
+    slug: "final-expense",
+    title: "Final Expense",
     icon: ShieldCheck,
     image: finalExpenseImg,
-    title: "Final Expense",
-    text: "A dedicated insurance policy designed to help manage your end-of-life expenses, including funeral and burial costs, and outstanding debts.",
-    link: "/final-expense",
+    summary: "Coverage designed to help with funeral, burial, medical, and other end-of-life expenses.",
+    description:
+      "Final expense policies are typically smaller whole life policies with simple applications and coverage intended to reduce financial pressure on loved ones.",
+    highlights: ["No medical exam on many plans", "Level premiums", "Coverage up to carrier limits", "Funds for final expenses"],
   },
   {
+    slug: "mortgage-protection",
+    title: "Mortgage Protection",
     icon: Home,
     image: mortgageImg,
-    title: "Mortgage Protection",
-    text: "Secure your home against unforeseen events. Ensure your mortgage is covered, allowing your family to retain the home when you pass.",
-    link: "/mortgage-protection",
+    summary: "Help your family keep the home if illness, disability, or death affects household income.",
+    description:
+      "Mortgage protection coverage can help pay the mortgage or provide funds that give your family more financial options during a difficult time.",
+    highlights: ["Home loan protection", "Income protection options", "Flexible coverage amounts", "Family security"],
   },
   {
-    icon: HeartHandshake,
-    image: lifeInsuranceImg,
+    slug: "childrens-whole-life",
     title: "Children's Whole Life",
-    text: "Permanent life insurance for children ages 14 days through 17 years, with coverage from $5,000 to $50,000 and options to increase coverage later.",
-    link: "/childrens-whole-life",
+    icon: HeartHandshake,
+    image: childrensImg,
+    summary: "Permanent life insurance for children, with future insurability and long-term protection.",
+    description:
+      "Parents or grandparents can purchase permanent coverage for a child. Policies may build cash value and can include future purchase options, subject to policy terms.",
+    highlights: ["Issue ages from 14 days to 17 years", "$5,000–$50,000 face amounts", "No medical exam", "Future purchase options"],
   },
   {
+    slug: "tax-free-retirement",
+    title: "Tax-Free Retirement",
     icon: PiggyBank,
     image: taxFreeImg,
-    title: "Tax-Free Retirement",
-    text: "A permanent life insurance variant, offering both cash value accumulation and death benefit. A potential supplement to your retirement strategy.",
-    link: "/tax-free-retirement",
+    summary: "Use properly structured permanent life insurance to supplement long-term retirement planning.",
+    description:
+      "Certain permanent life insurance strategies may provide cash-value growth, access to policy loans, and tax-advantaged retirement income when designed appropriately.",
+    highlights: ["Long-term cash value", "Retirement income planning", "Tax-advantaged access", "Death-benefit protection"],
   },
   {
+    slug: "secure-retirement",
+    title: "Secure Retirement",
     icon: BadgeCheck,
     image: secureRetirementImg,
-    title: "Secure Retirement",
-    text: "Comprehensive planning that evolves with time, ensuring a comfortable retirement.",
-    link: "/secure-retirement",
+    summary: "Build a retirement strategy designed for stability, income, and protection from market uncertainty.",
+    description:
+      "Retirement planning can include annuities and insurance strategies that help create predictable income and protect against outliving your savings.",
+    highlights: ["Income planning", "Principal protection options", "Legacy planning", "Flexible retirement strategies"],
   },
   {
+    slug: "infinite-banking",
+    title: "Infinite Banking",
     icon: CalendarDays,
     image: infiniteBankingImg,
-    title: "Infinite Banking",
-    text: "Build cash value through permanent life insurance and create greater financial flexibility for future opportunities.",
-    link: "/infinite-banking",
+    summary: "Build cash value and create greater financial flexibility through permanent life insurance.",
+    description:
+      "The Infinite Banking concept uses specially designed permanent life insurance to build accessible cash value that may support business, real estate, debt payoff, and legacy goals.",
+    highlights: ["Cash-value accumulation", "Policy loan access", "Long-term financial control", "Generational wealth planning"],
   },
 ];
 
 const benefits = [
-  {
-    title: "Wide Product Range",
-    text: "Compare multiple protection options in one place, including life insurance, final expense, mortgage protection, retirement strategies, and annuity solutions.",
-  },
-  {
-    title: "Diverse Expertise",
-    text: "Get guidance across different areas of family protection and financial planning, so every recommendation connects to your bigger picture.",
-  },
-  {
-    title: "Deep Knowledge",
-    text: "Understand your choices clearly with simple explanations, honest comparisons, and insight into how each option may serve your family.",
-  },
-  {
-    title: "Hassle-Free Experience",
-    text: "William helps simplify the process from first conversation to application, reducing confusion, paperwork stress, and unnecessary pressure.",
-  },
-  {
-    title: "Customized Service",
-    text: "Your plan is built around your budget, goals, family needs, and long-term priorities instead of using a one-size-fits-all approach.",
-  },
+  ["Wide Product Range", "Compare multiple protection and retirement options in one place."],
+  ["Clear Guidance", "Get straightforward explanations without pressure or unnecessary complexity."],
+  ["Personalized Planning", "Recommendations are built around your family, budget, and priorities."],
+  ["Multiple Carriers", "Explore solutions from established insurance companies."],
+  ["Ongoing Support", "Receive help from the first conversation through the application process."],
 ];
 
-const states = [
-  "Kentucky",
-  "Ohio",
-  "Indiana",
-  "Georgia",
-  "Texas",
-  "Florida",
-  "New York",
-  "Tennessee",
-  "Illinois",
-  "North Carolina",
-  "Arizona",
-  "California",
-];
+function scrollToSection(id, navigate, location) {
+  if (location.pathname !== "/") {
+    navigate(`/#${id}`);
+    return;
+  }
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
-const times = [
-  "05:00 PM",
-  "05:30 PM",
-  "06:00 PM",
-  "06:30 PM",
-  "07:00 PM",
-  "07:30 PM",
-  "08:00 PM",
-  "08:30 PM",
-];
+function HashScroller() {
+  const location = useLocation();
+  useEffect(() => {
+    const id = location.hash.replace("#", "");
+    if (!id) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [location]);
+  return null;
+}
 
-export default function App() {
+function SiteHeader() {
+  const [open, setOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const go = (id) => {
+    setOpen(false);
+    setServicesOpen(false);
+    scrollToSection(id, navigate, location);
+  };
+
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/life-insurance" element={<LifeInsurance />} />
-      <Route path="/final-expense" element={<FinalExpense />} />
-      <Route path="/mortgage-protection" element={<MortgageProtection />} />
-      <Route path="/childrens-whole-life" element={<ChildrensWholeLife />} />
-      <Route path="/tax-free-retirement" element={<TaxFreeRetirement />} />
-      <Route path="/secure-retirement" element={<SecureRetirement />} />
-      <Route path="/infinite-banking" element={<InfiniteBanking />} />
-    </Routes>
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#05070d]/95 text-white backdrop-blur-xl">
+      <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[84px]">
+        <Link to="/" onClick={() => setOpen(false)} className="flex min-w-0 items-center">
+          <img src={logo} alt="Housley Life & Finances" className="h-12 w-auto max-w-[220px] object-contain sm:h-14 sm:max-w-[275px]" />
+        </Link>
+
+        <nav className="hidden items-center gap-1 text-sm font-bold lg:flex">
+          <button onClick={() => go("home")} className="rounded-full px-4 py-2 hover:bg-white/10">HOME</button>
+          <div className="group relative">
+            <button className="flex items-center gap-1 rounded-full px-4 py-2 hover:bg-white/10">INSURANCE SERVICES <ChevronDown size={16} /></button>
+            <div className="invisible absolute left-0 top-full w-72 translate-y-2 rounded-2xl border border-white/10 bg-[#080b12] p-2 opacity-0 shadow-2xl transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+              {serviceData.map((service) => (
+                <Link key={service.slug} to={`/${service.slug}`} className="block rounded-xl px-4 py-3 text-sm hover:bg-white/10">
+                  {service.title}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <button onClick={() => go("about")} className="rounded-full px-4 py-2 hover:bg-white/10">ABOUT</button>
+          <button onClick={() => go("booking")} className="rounded-full px-4 py-2 hover:bg-white/10">BOOKING</button>
+          <button onClick={() => go("contact")} className="rounded-full px-4 py-2 hover:bg-white/10">CONTACT</button>
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <a href="tel:8594794120" className="hidden rounded-full bg-white px-5 py-3 text-sm font-black text-slate-950 transition hover:bg-blue-100 xl:inline-flex">
+            859-479-4120
+          </a>
+          <button onClick={() => setOpen((value) => !value)} aria-label="Toggle menu" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 lg:hidden">
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <div className="border-t border-white/10 bg-[#070a11] px-4 pb-5 pt-3 lg:hidden">
+          <div className="mx-auto grid max-w-6xl gap-1">
+            <button onClick={() => go("home")} className="rounded-xl px-4 py-3 text-left font-bold hover:bg-white/10">HOME</button>
+            <button onClick={() => setServicesOpen((value) => !value)} className="flex items-center justify-between rounded-xl px-4 py-3 text-left font-bold hover:bg-white/10">
+              INSURANCE SERVICES <ChevronDown size={18} className={servicesOpen ? "rotate-180" : ""} />
+            </button>
+            {servicesOpen && (
+              <div className="ml-3 grid gap-1 border-l border-white/10 pl-3">
+                {serviceData.map((service) => (
+                  <Link key={service.slug} to={`/${service.slug}`} onClick={() => setOpen(false)} className="rounded-xl px-4 py-3 text-sm text-slate-200 hover:bg-white/10">
+                    {service.title}
+                  </Link>
+                ))}
+              </div>
+            )}
+            <button onClick={() => go("about")} className="rounded-xl px-4 py-3 text-left font-bold hover:bg-white/10">ABOUT</button>
+            <button onClick={() => go("booking")} className="rounded-xl px-4 py-3 text-left font-bold hover:bg-white/10">BOOKING</button>
+            <button onClick={() => go("contact")} className="rounded-xl px-4 py-3 text-left font-bold hover:bg-white/10">CONTACT</button>
+            <a href="tel:8594794120" className="mt-2 rounded-xl bg-white px-4 py-3 text-center font-black text-slate-950">CALL 859-479-4120</a>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
+
+function Layout({ children }) {
+  return (
+    <div className="min-h-screen bg-white text-slate-950">
+      <HashScroller />
+      <SiteHeader />
+      <main>{children}</main>
+      <SiteFooter />
+    </div>
   );
 }
 
 function HomePage() {
   return (
-    <div className="min-h-screen bg-[#020617] text-white">
-      <Header />
-
-      <section id="home" className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,.36),transparent_36%),radial-gradient(circle_at_left,rgba(148,163,184,.20),transparent_35%)]" />
-
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 md:py-24 lg:py-28">
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
-            <p className="mb-4 inline-flex rounded-full border border-blue-300/30 bg-blue-500/10 px-4 py-2 text-base font-semibold text-blue-200">
+    <Layout>
+      <section id="home" className="relative overflow-hidden bg-[#050816] text-white">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_10%,rgba(59,130,246,.28),transparent_35%),radial-gradient(circle_at_10%_80%,rgba(30,64,175,.20),transparent_30%)]" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-18 lg:grid-cols-2 lg:py-20">
+          <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
+            <p className="inline-flex rounded-full border border-blue-300/25 bg-blue-500/10 px-4 py-2 text-sm font-semibold text-blue-200">
               State Licensed & Regulated Insurance Producer
             </p>
-
-            <h1 className="max-w-3xl text-4xl font-black tracking-tight sm:text-5xl lg:text-7xl">
+            <h1 className="mt-5 max-w-2xl text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
               Protect your family. Build your future.
             </h1>
-
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300 sm:text-xl sm:leading-9">
-              I help families compare life insurance, final expense, mortgage protection, tax-free retirement, and annuity options with clear guidance and no pressure.
+            <p className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
+              Clear guidance for life insurance, final expense, mortgage protection, retirement strategies, and annuity solutions.
             </p>
-
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-              <a href="#booking" className="inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 px-7 py-4 text-lg font-bold text-white shadow-xl shadow-blue-600/30 transition hover:bg-blue-500">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <a href="#booking" className="inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 px-6 py-3.5 font-bold shadow-lg shadow-blue-600/25 hover:bg-blue-500">
                 Let’s Talk <ArrowRight size={18} />
               </a>
-
-              <a href="#services" className="inline-flex items-center justify-center rounded-full border border-white/15 px-7 py-4 text-lg font-bold text-white transition hover:bg-white/10">
-                View Services
-              </a>
-            </div>
-
-            <div className="mt-10 grid max-w-lg grid-cols-3 gap-3 text-center sm:gap-4">
-              <Stat title="FFL" text="Partnered" />
-              <Stat title="NPN" text="20254672" />
-              <Stat title="1:1" text="Guidance" />
+              <a href="#services" className="inline-flex items-center justify-center rounded-full border border-white/15 px-6 py-3.5 font-bold hover:bg-white/10">View Services</a>
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, delay: 0.15 }} className="relative">
-            <div className="absolute -inset-4 rounded-[2.5rem] bg-blue-600/20 blur-3xl" />
-
-            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-white/10 p-4 shadow-2xl backdrop-blur sm:rounded-[2.5rem] sm:p-5">
-              <div className="min-h-[430px] rounded-[1.5rem] bg-gradient-to-br from-slate-700 via-blue-950 to-slate-950 p-6 sm:min-h-[520px] sm:rounded-[2rem] sm:p-8">
-                <div className="flex h-full min-h-[380px] flex-col justify-end rounded-[1.5rem] border border-white/10 bg-[linear-gradient(to_top,rgba(2,6,23,.96),rgba(15,23,42,.30))] p-6 sm:min-h-[460px] sm:p-7">
-                  <img
-                    src={williamPhoto}
-                    alt="William Housley"
-                    className="mb-7 h-72 w-72 rounded-full border-4 border-blue-400 object-cover object-top shadow-2xl"
-                  />
-
-                  <p className="text-sm uppercase tracking-[0.3em] text-blue-200 sm:text-base">
-                    William Housley
-                  </p>
-
-                  <h2 className="mt-2 text-3xl font-black sm:text-4xl">
-                    Life Insurance & Annuity Professional
-                  </h2>
-
-                  <p className="mt-4 max-w-md text-lg leading-8 text-slate-300">
-                    “It’s not about how much life insurance you need. It’s about how much your family needs when you’re not here.”
-                  </p>
-                </div>
+          <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.55, delay: 0.1 }} className="mx-auto w-full max-w-[520px]">
+            <div className="rounded-[2rem] border border-white/10 bg-white/[0.06] p-4 shadow-2xl">
+              <div className="rounded-[1.6rem] bg-gradient-to-br from-slate-800 via-blue-950 to-slate-950 p-6 sm:p-8">
+                <img src={williamPhoto} alt="William Housley" className="mx-auto aspect-square w-48 rounded-full border-4 border-blue-400 object-cover object-top shadow-xl sm:w-56" />
+                <p className="mt-6 text-center text-xs font-bold uppercase tracking-[0.3em] text-blue-200">William Housley</p>
+                <h2 className="mt-2 text-center text-2xl font-black sm:text-3xl">Life Insurance & Annuity Professional</h2>
+                <p className="mx-auto mt-4 max-w-md text-center text-sm leading-6 text-slate-300 sm:text-base">
+                  “It’s not about how much life insurance you need. It’s about how much your family needs when you’re not here.”
+                </p>
               </div>
             </div>
           </motion.div>
         </div>
       </section>
 
-      <section id="about" className="bg-white py-20 text-slate-950">
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[1.1fr_.9fr]">
+      <section id="about" className="scroll-mt-24 bg-white py-16 sm:py-20">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1.1fr_.9fr]">
           <div>
-            <p className="text-base font-black uppercase tracking-[0.25em] text-blue-700">
-              Empowering Your Financial Future
-            </p>
-
-            <h2 className="mt-3 text-4xl font-black md:text-5xl">
-              Tailored solutions for life insurance and retirement planning.
-            </h2>
-
-            <div className="mt-6 space-y-5 text-xl leading-9 text-slate-700">
-              <p>
-                I’m William Housley with Housley Life & Finances, partnered with Family First Life. My mission is to help families make confident financial protection decisions without confusion, pressure, or guesswork.
-              </p>
-
-              <p>
-                Many families are underinsured and do not realize it until it is too late. I help clients compare options, understand living benefits, protect their home, and build a plan that fits their budget.
-              </p>
-
-              <p>
-                Whether you need life insurance, final expense coverage, mortgage protection, tax-free retirement strategies, or annuity guidance, I will walk you through your options clearly.
-              </p>
-
-              <p className="font-semibold text-slate-950">
-                Let’s get together and put a life plan in place that will protect, prepare, and provide for your family’s future.
-              </p>
+            <Eyebrow>Empowering Your Financial Future</Eyebrow>
+            <SectionTitle>Tailored insurance and retirement guidance.</SectionTitle>
+            <div className="mt-5 space-y-4 text-base leading-7 text-slate-700 sm:text-lg sm:leading-8">
+              <p>William Housley helps families make confident protection decisions without confusion, pressure, or guesswork.</p>
+              <p>Whether you need life insurance, final expense coverage, mortgage protection, retirement planning, or annuity guidance, you receive clear explanations and personalized options.</p>
             </div>
           </div>
-
-          <div className="rounded-[2rem] bg-slate-100 p-6 sm:p-8">
-            <h3 className="text-3xl font-black">Life Insurance & Retirement Planning</h3>
-
+          <div className="rounded-3xl bg-slate-100 p-6 sm:p-8">
+            <h3 className="text-2xl font-black">Life Insurance & Retirement Planning</h3>
             <div className="mt-6 space-y-5">
               <Info icon={BadgeCheck} label="National Producer Number" value="20254672" />
               <Info icon={Phone} label="Contact Number" value="859-479-4120" />
               <Info icon={Mail} label="Email" value="williamhousley101@gmail.com" />
               <Info icon={MapPin} label="Company" value="Housley Life & Finances" />
             </div>
-
-            <div className="mt-8 rounded-2xl bg-[#020617] p-6 text-white">
-              <p className="text-lg text-blue-300">Signature</p>
-              <p className="mt-3 font-serif text-4xl">William Housley</p>
-            </div>
           </div>
         </div>
       </section>
 
-      <section className="bg-slate-100 py-20 text-slate-950">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
-            <div>
-              <p className="text-base font-black uppercase tracking-[0.25em] text-blue-700">
-                Get Started
-              </p>
-
-              <h2 className="mt-3 text-4xl font-black md:text-5xl">
-                Benefits of working with William Housley
-              </h2>
-            </div>
-
-            <p className="text-xl leading-9 text-slate-700">
-              Unlike advisors limited in their offerings, William helps families compare different options for funeral expenses, home loan protection, living benefits, retirement planning, and long-term family protection.
-            </p>
+      <section className="bg-slate-100 py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="max-w-3xl">
+            <Eyebrow>Why Work With William</Eyebrow>
+            <SectionTitle>Personal service with practical options.</SectionTitle>
           </div>
-
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
-            {benefits.map((benefit) => (
-              <div key={benefit.title} className="rounded-3xl bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {benefits.map(([title, text]) => (
+              <div key={title} className="rounded-2xl bg-white p-5 shadow-sm">
                 <CheckCircle2 className="text-blue-700" />
-                <h3 className="mt-5 text-2xl font-black">{benefit.title}</h3>
-                <p className="mt-3 text-base leading-7 text-slate-600">
-                  {benefit.text}
-                </p>
+                <h3 className="mt-4 text-lg font-black">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="services" className="bg-white py-20 text-slate-950">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <section id="services" className="scroll-mt-24 bg-white py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="text-center">
-            <h2 className="text-center text-5xl font-black text-blue-800">
-              Our Expertise
-            </h2>
-            <div className="mx-auto mt-6 h-1 w-60 bg-red-700"></div>
+            <Eyebrow>Our Expertise</Eyebrow>
+            <SectionTitle centered>Coverage and planning solutions for every stage of life.</SectionTitle>
           </div>
-
-          <div className="mt-14 grid gap-10 md:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => (
-              <div key={service.title} className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
-                <img src={service.image} alt={service.title} className="h-72 w-full object-cover" />
-
-                <div className="px-6 pb-8 pt-8 text-center">
-                  <h3 className="text-4xl font-black text-slate-900">{service.title}</h3>
-
-                  <p className="mx-auto mt-5 max-w-md text-xl leading-10 text-slate-700">
-                    {service.text}
-                  </p>
-
-                  <Link
-                    to={service.link}
-                    onClick={() => window.scrollTo(0, 0)}
-                    className="mx-auto mt-8 block w-fit bg-red-700 px-10 py-4 text-xl font-bold text-white transition hover:bg-red-800"
-                  >
-                    Learn More
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {serviceData.map((service) => (
+              <article key={service.slug} className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+                <img src={service.image} alt={service.title} className="h-52 w-full object-cover sm:h-56" />
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="text-2xl font-black">{service.title}</h3>
+                  <p className="mt-3 flex-1 text-base leading-7 text-slate-600">{service.summary}</p>
+                  <Link to={`/${service.slug}`} className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-red-700 px-5 py-3 font-bold text-white hover:bg-red-800">
+                    Learn More <ArrowRight size={17} />
                   </Link>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
       <CarrierSection />
-      <LicenseSection />
       <BookingSection />
       <ContactSection />
-      <Footer />
-    </div>
+    </Layout>
   );
 }
 
-
-function ChildrensWholeLife() {
-  const rates = [
-    { age: "0–4", coverage25: "$10.02", coverage50: "$19.04" },
-    { age: "5–9", coverage25: "$12.08", coverage50: "$23.17" },
-    { age: "10–14", coverage25: "$13.87", coverage50: "$26.75" },
-    { age: "15–17", coverage25: "$17.87", coverage50: "$34.75" },
-  ];
-
+function ServicePage({ service }) {
   return (
-    <div className="min-h-screen bg-white text-slate-950">
-      <Header />
-
-      <section className="bg-[#020617] py-20 text-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
+    <Layout>
+      <section className="relative overflow-hidden bg-slate-950 text-white">
+        <img src={service.image} alt={service.title} className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-slate-950/75" />
+        <div className="relative mx-auto grid min-h-[500px] max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:py-20">
           <div>
-            <p className="text-base font-black uppercase tracking-[0.25em] text-blue-300">
-              Family Protection
-            </p>
-            <h1 className="mt-4 text-4xl font-black sm:text-5xl lg:text-6xl">
-              Children&apos;s Whole Life Insurance
-            </h1>
-            <p className="mt-6 max-w-2xl text-xl leading-9 text-slate-300">
-              Permanent life insurance that parents or grandparents can purchase for a child, helping protect the child&apos;s future insurability even if health conditions develop later.
-            </p>
-
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-              <a
-                href="/#booking"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 px-7 py-4 text-lg font-bold text-white transition hover:bg-blue-500"
-              >
-                Request Information <ArrowRight size={18} />
-              </a>
-              <Link
-                to="/"
-                onClick={() => window.scrollTo(0, 0)}
-                className="inline-flex items-center justify-center rounded-full border border-white/20 px-7 py-4 text-lg font-bold text-white transition hover:bg-white/10"
-              >
-                Back to Home
-              </Link>
+            <Eyebrow light>Insurance Solutions</Eyebrow>
+            <h1 className="mt-3 text-4xl font-black leading-tight sm:text-5xl lg:text-6xl">{service.title}</h1>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">{service.description}</p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link to="/#booking" className="inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 px-6 py-3.5 font-bold hover:bg-blue-500">Book a Consultation <ArrowRight size={18} /></Link>
+              <Link to="/" className="inline-flex items-center justify-center rounded-full border border-white/20 px-6 py-3.5 font-bold hover:bg-white/10">Back to Home</Link>
             </div>
           </div>
-
-          <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-white/10 p-4 shadow-2xl">
-            <img
-              src={lifeInsuranceImg}
-              alt="Family discussing children's whole life insurance"
-              className="h-[420px] w-full rounded-[1.5rem] object-cover"
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="grid gap-10 lg:grid-cols-[1.05fr_.95fr]">
-            <div>
-              <p className="text-base font-black uppercase tracking-[0.25em] text-blue-700">
-                Product Overview
-              </p>
-              <h2 className="mt-3 text-4xl font-black md:text-5xl">
-                Coverage designed to grow with your child.
-              </h2>
-              <p className="mt-6 text-xl leading-9 text-slate-700">
-                Children&apos;s Whole Life provides permanent coverage at a young age. The policy can help preserve future insurability and may allow additional coverage to be purchased later without new evidence of insurability, subject to policy terms.
-              </p>
-
-              <div className="mt-8 grid gap-5 sm:grid-cols-2">
-                <FeatureCard title="Issue Ages" text="Available for children from 14 days old through age 17." />
-                <FeatureCard title="Face Amounts" text="Coverage options range from $5,000 to $50,000." />
-                <FeatureCard title="Simple Application" text="Limited health questions and no medical examination." />
-                <FeatureCard title="Level Protection" text="Rates never increase and benefits never decrease." />
-                <FeatureCard title="Future Coverage" text="Additional coverage may be purchased later without evidence of insurability." />
-                <FeatureCard title="Growth Potential" text="Future purchase options may provide up to $250,000 in additional coverage, subject to policy terms." />
-              </div>
-            </div>
-
-            <div className="rounded-[2rem] bg-slate-100 p-6 sm:p-8">
-              <h3 className="text-3xl font-black">Sample Monthly Rates</h3>
-              <p className="mt-3 text-base leading-7 text-slate-600">
-                Mutual of Omaha Children&apos;s Whole Life sample rates provided for illustration.
-              </p>
-
-              <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <div className="grid grid-cols-3 bg-[#020617] px-4 py-4 text-center font-black text-white">
-                  <p>Age</p>
-                  <p>$25,000</p>
-                  <p>$50,000</p>
+          <div className="rounded-3xl border border-white/10 bg-white/10 p-5 backdrop-blur-sm">
+            <h2 className="text-xl font-black sm:text-2xl">Key Benefits</h2>
+            <div className="mt-5 grid gap-3">
+              {service.highlights.map((item) => (
+                <div key={item} className="flex items-start gap-3 rounded-2xl bg-black/20 p-4">
+                  <CheckCircle2 className="mt-0.5 shrink-0 text-blue-300" size={20} />
+                  <span className="font-semibold text-slate-100">{item}</span>
                 </div>
-
-                {rates.map((rate) => (
-                  <div key={rate.age} className="grid grid-cols-3 border-t border-slate-200 px-4 py-4 text-center text-lg font-semibold">
-                    <p>{rate.age}</p>
-                    <p>{rate.coverage25}</p>
-                    <p>{rate.coverage50}</p>
-                  </div>
-                ))}
-              </div>
-
-              <p className="mt-5 text-sm leading-6 text-slate-500">
-                Rates and availability may vary by state, underwriting, product version, and carrier guidelines. This information is not a guarantee of coverage.
-              </p>
-
-              <a
-                href="/#booking"
-                className="mt-7 inline-flex w-full items-center justify-center rounded-full bg-blue-700 px-7 py-4 text-lg font-black text-white transition hover:bg-blue-800"
-              >
-                Speak With William
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <ContactSection />
-      <Footer />
-    </div>
-  );
-}
-
-function FeatureCard({ title, text }) {
-  return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-      <CheckCircle2 className="text-blue-700" />
-      <h3 className="mt-4 text-2xl font-black">{title}</h3>
-      <p className="mt-3 text-base leading-7 text-slate-600">{text}</p>
-    </div>
-  );
-}
-
-function Header() {
-  return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-black/95 backdrop-blur-xl">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-5 sm:px-6">
-        <Link
-          to="/"
-          onClick={() => window.scrollTo(0, 0)}
-          className="relative flex h-20 min-w-[240px] items-center overflow-visible"
-        >
-          <img
-            src={logo}
-            alt="Housley Life & Finances Logo"
-            className="absolute -left-[180px] top-1/2 h-[360px] w-auto max-w-none -translate-y-[47%] object-contain"
-          />
-        </Link>
-
-        <div className="hidden flex-1 items-center justify-center gap-8 text-sm font-black text-slate-100 xl:gap-10 xl:text-base lg:flex">
-          <Link to="/" onClick={() => window.scrollTo(0, 0)} className="rounded-full px-3 py-2 hover:bg-white/10">
-            HOME
-          </Link>
-
-          <div className="group relative">
-            <button className="flex items-center gap-2 rounded-full px-3 py-2 hover:bg-white/10">
-              INSURANCE SERVICES <ChevronDown size={18} />
-            </button>
-
-            <div className="invisible absolute left-0 top-full z-50 mt-4 w-96 rounded-xl bg-black p-4 opacity-0 shadow-2xl transition-all duration-200 group-hover:visible group-hover:opacity-100">
-              {services.map((service) => (
-                <Link
-                  key={service.title}
-                  to={service.link}
-                  onClick={() => window.scrollTo(0, 0)}
-                  className="block rounded-lg px-5 py-4 text-lg font-bold uppercase tracking-wide text-white hover:bg-white/10"
-                >
-                  {service.title}
-                </Link>
               ))}
             </div>
           </div>
-
-          <a href="#about" className="rounded-full px-3 py-2 hover:bg-white/10">ABOUT</a>
-          <a href="#booking" className="rounded-full px-3 py-2 hover:bg-white/10">BOOKING</a>
-          <a href="#contact" className="rounded-full px-3 py-2 hover:bg-white/10">CONTACT US</a>
         </div>
+      </section>
 
-        <a
-          href="tel:8594794120"
-          className="hidden shrink-0 whitespace-nowrap rounded-full bg-white px-6 py-3 text-base font-black text-slate-950 transition hover:bg-blue-100 xl:inline-flex"
-        >
-          859-479-4120
-        </a>
+      <section className="bg-white py-16 sm:py-20">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_.8fr]">
+          <div>
+            <Eyebrow>Product Overview</Eyebrow>
+            <SectionTitle>Understand your options before making a decision.</SectionTitle>
+            <p className="mt-5 text-base leading-7 text-slate-700 sm:text-lg sm:leading-8">{service.description}</p>
+            <div className="mt-7 grid gap-4 sm:grid-cols-2">
+              {service.highlights.map((item) => (
+                <div key={item} className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                  <CheckCircle2 className="text-blue-700" size={22} />
+                  <p className="mt-3 font-bold text-slate-900">{item}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <QuoteForm interest={service.title} />
+        </div>
+      </section>
 
-        <button className="grid h-12 w-12 place-items-center rounded-full border border-white/10 lg:hidden">
-          <Menu size={24} />
-        </button>
-      </nav>
-    </header>
+      <CarrierSection />
+      <ContactSection />
+    </Layout>
   );
 }
 
 function CarrierSection() {
   return (
-    <section className="bg-slate-50 py-20 text-slate-950">
-      <div className="mx-auto max-w-7xl px-4 text-center sm:px-6">
-        <p className="text-base font-black uppercase tracking-[0.25em] text-blue-700">
-          Carrier Access
-        </p>
-
-        <h2 className="mt-3 text-4xl font-black md:text-5xl">
-          Check out rates from leading insurance companies.
-        </h2>
-
-        <div className="mt-12 overflow-hidden rounded-3xl bg-[#130607] p-6 shadow-2xl">
-          <img
-            src={carrierLogosImg}
-            alt="Insurance carrier logos"
-            className="mx-auto w-full object-contain"
-          />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function LicenseSection() {
-  return (
-    <section id="licenses" className="bg-[#020617] py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
-          <div>
-            <p className="text-base font-black uppercase tracking-[0.25em] text-blue-300">
-              Licenses & Credentials
-            </p>
-            <h2 className="mt-3 text-4xl font-black md:text-5xl">
-              Licensed to help families across multiple states.
-            </h2>
-            <p className="mt-5 text-xl leading-9 text-slate-300">
-              NPN #20254672. Replace these states with the exact states where William is licensed.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {states.map((state) => (
-              <div key={state} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center text-base font-semibold text-slate-200">
-                {state}
-              </div>
-            ))}
-          </div>
+    <section className="bg-slate-50 py-14 sm:py-16">
+      <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
+        <Eyebrow>Carrier Access</Eyebrow>
+        <h2 className="mt-3 text-2xl font-black sm:text-3xl">Compare options from leading insurance companies.</h2>
+        <div className="mt-8 overflow-hidden rounded-2xl bg-[#130607] p-4 shadow-xl sm:p-6">
+          <img src={carrierLogosImg} alt="Insurance carrier logos" className="mx-auto w-full object-contain" />
         </div>
       </div>
     </section>
@@ -595,150 +401,45 @@ function LicenseSection() {
 }
 
 function BookingSection() {
-  const [selectedDate, setSelectedDate] = useState("May 25, 2026");
   const [selectedTime, setSelectedTime] = useState("05:00 PM");
-
+  const times = useMemo(() => ["05:00 PM", "05:30 PM", "06:00 PM", "06:30 PM", "07:00 PM", "07:30 PM"], []);
   return (
-    <section id="booking" className="bg-white py-24 text-slate-950">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+    <section id="booking" className="scroll-mt-24 bg-white py-16 sm:py-20">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-base font-black uppercase tracking-[0.25em] text-blue-700">
-            Schedule a Meeting
-          </p>
-          <h2 className="mt-3 text-4xl font-black text-blue-800 md:text-6xl">
-            Ready to plan for your family’s future?
-          </h2>
-          <p className="mt-5 text-2xl font-semibold text-slate-600">
-            Book a meeting below to discover your options.
-          </p>
+          <Eyebrow>Schedule a Meeting</Eyebrow>
+          <SectionTitle centered>Ready to plan for your family’s future?</SectionTitle>
+          <p className="mt-4 text-base text-slate-600 sm:text-lg">Choose a time and send William your request.</p>
         </div>
-
-        <div className="mt-14 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-2xl">
-          <div className="grid lg:grid-cols-[0.85fr_1.6fr]">
-            <div className="border-b border-slate-200 p-6 sm:p-8 lg:border-b-0 lg:border-r">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <div className="h-24 w-24 overflow-hidden rounded-2xl bg-blue-50 p-2">
-                  <img src={williamPhoto} alt="William Housley" className="h-full w-full rounded-xl object-cover object-top" />
-                </div>
-
-                <div>
-                  <h3 className="text-3xl font-black">William Housley</h3>
-                  <p className="text-lg text-slate-500">Housley Life & Finances</p>
-                </div>
-              </div>
-
-              <div className="mt-8 space-y-4 text-base font-semibold text-slate-600">
-                <p className="flex items-center gap-3"><Clock size={20} /> 30 min</p>
-                <p className="flex items-center gap-3"><CalendarDays size={20} /> {selectedDate}</p>
-                <p className="flex items-center gap-3"><Phone size={20} /> 859-479-4120</p>
-                <p className="flex items-center gap-3"><Mail size={20} /> williamhousley101@gmail.com</p>
-              </div>
-
-              <p className="mt-8 rounded-2xl bg-blue-50 p-5 text-base leading-7 text-slate-700">
-                Select a date and time, then complete the short form. The booking request will be emailed to William.
-              </p>
+        <div className="mt-10 grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-[.8fr_1.2fr]">
+          <div className="bg-slate-50 p-6 sm:p-8">
+            <div className="flex items-center gap-4">
+              <img src={williamPhoto} alt="William Housley" className="h-20 w-20 rounded-2xl object-cover object-top" />
+              <div><h3 className="text-xl font-black">William Housley</h3><p className="text-sm text-slate-500">Housley Life & Finances</p></div>
             </div>
-
-            <div className="grid gap-8 p-6 sm:p-8 xl:grid-cols-[1fr_0.9fr]">
-              <div>
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <h3 className="text-2xl font-black">Select Date & Time</h3>
-
-                  <div className="flex items-center gap-3">
-                    <button type="button" className="rounded-full p-3 text-slate-500 hover:bg-slate-100">
-                      <ChevronLeft size={20} />
-                    </button>
-                    <p className="text-lg font-bold">May 2026</p>
-                    <button type="button" className="rounded-full bg-blue-50 p-3 text-blue-700 hover:bg-blue-100">
-                      <ChevronRight size={20} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mt-8 grid grid-cols-7 gap-2 text-center text-sm sm:gap-3 sm:text-base">
-                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                    <p key={day} className="font-bold text-slate-700">{day}</p>
-                  ))}
-
-                  {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
-                    const activeDays = [25, 26, 27, 28, 29, 30];
-                    const isActive = activeDays.includes(day);
-                    const dateLabel = `May ${day}, 2026`;
-
-                    return (
-                      <button
-                        type="button"
-                        key={day}
-                        onClick={() => isActive && setSelectedDate(dateLabel)}
-                        className={`h-10 rounded-full font-semibold transition sm:h-11 ${
-                          selectedDate === dateLabel
-                            ? "bg-blue-700 text-white shadow-lg shadow-blue-700/20"
-                            : isActive
-                              ? "bg-blue-50 text-blue-700 hover:bg-blue-100"
-                              : "text-slate-300"
-                        }`}
-                      >
-                        {day}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-8">
-                  <p className="text-lg font-bold">Time zone</p>
-                  <p className="mt-3 flex items-center gap-3 text-base text-slate-600">
-                    <Globe2 size={18} /> GMT-04:00 America/New_York (EDT)
-                  </p>
-                </div>
-              </div>
-
-              <form
-                action="https://api.web3forms.com/submit"
-                method="POST"
-                className="rounded-[1.5rem] bg-slate-50 p-5"
-              >
-                <input type="hidden" name="access_key" value={WEB3FORMS_ACCESS_KEY} />
-                <input type="hidden" name="subject" value="New Booking Request - Housley Life & Finances" />
-                <input type="hidden" name="to_email" value="williamhousley101@gmail.com" />
-                <input type="hidden" name="selected_date" value={selectedDate} />
-                <input type="hidden" name="selected_time" value={selectedTime} />
-
-                <h3 className="text-xl font-black">Available Times</h3>
-
-                <div className="mt-4 max-h-[260px] space-y-3 overflow-y-auto pr-2">
-                  {times.map((time) => (
-                    <button
-                      type="button"
-                      key={time}
-                      onClick={() => setSelectedTime(time)}
-                      className={`w-full rounded-xl border px-6 py-4 text-lg font-bold transition ${
-                        selectedTime === time
-                          ? "border-blue-700 bg-blue-700 text-white"
-                          : "border-blue-700 text-blue-700 hover:bg-blue-700 hover:text-white"
-                      }`}
-                    >
-                      {time}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mt-6 grid gap-3">
-                  <input name="name" required className="rounded-2xl border border-slate-200 bg-white px-5 py-4 text-base outline-none focus:border-blue-500" placeholder="Full Name" />
-                  <input name="phone" required className="rounded-2xl border border-slate-200 bg-white px-5 py-4 text-base outline-none focus:border-blue-500" placeholder="Phone Number" />
-                  <input name="email" type="email" required className="rounded-2xl border border-slate-200 bg-white px-5 py-4 text-base outline-none focus:border-blue-500" placeholder="Email Address" />
-                  <textarea name="message" className="min-h-24 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-base outline-none focus:border-blue-500" placeholder="Tell William what you need help with" />
-
-                  <button type="submit" className="rounded-full bg-blue-700 px-7 py-4 text-lg font-black text-white transition hover:bg-blue-800">
-                    Send Booking Request
-                  </button>
-                </div>
-
-                <p className="mt-4 text-sm leading-6 text-slate-500">
-                  Selected: {selectedDate} at {selectedTime}
-                </p>
-              </form>
+            <div className="mt-6 space-y-3 text-sm font-semibold text-slate-600">
+              <p className="flex items-center gap-3"><Clock size={18} /> 30-minute consultation</p>
+              <p className="flex items-center gap-3"><Globe2 size={18} /> Eastern Time</p>
+              <p className="flex items-center gap-3"><Phone size={18} /> 859-479-4120</p>
+              <p className="flex items-center gap-3 break-all"><Mail size={18} /> williamhousley101@gmail.com</p>
             </div>
           </div>
+          <form action="https://api.web3forms.com/submit" method="POST" className="p-6 sm:p-8">
+            <input type="hidden" name="access_key" value={WEB3FORMS_ACCESS_KEY} />
+            <input type="hidden" name="subject" value="New Booking Request - Housley Life & Finances" />
+            <input type="hidden" name="selected_time" value={selectedTime} />
+            <h3 className="text-xl font-black">Select a preferred time</h3>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {times.map((time) => <button type="button" key={time} onClick={() => setSelectedTime(time)} className={`rounded-xl border px-3 py-3 text-sm font-bold ${selectedTime === time ? "border-blue-700 bg-blue-700 text-white" : "border-slate-200 hover:border-blue-500"}`}>{time}</button>)}
+            </div>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <input name="name" required className="form-control" placeholder="Full Name" />
+              <input name="phone" required className="form-control" placeholder="Phone Number" />
+              <input name="email" type="email" required className="form-control sm:col-span-2" placeholder="Email Address" />
+              <textarea name="message" className="form-control min-h-28 sm:col-span-2" placeholder="How can William help?" />
+              <button type="submit" className="rounded-full bg-blue-700 px-6 py-3.5 font-black text-white hover:bg-blue-800 sm:col-span-2">Send Booking Request</button>
+            </div>
+          </form>
         </div>
       </div>
     </section>
@@ -747,131 +448,62 @@ function BookingSection() {
 
 function ContactSection() {
   return (
-    <section id="contact" className="bg-blue-700 py-20 text-white">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:items-start">
+    <section id="contact" className="scroll-mt-24 bg-blue-700 py-16 text-white sm:py-20">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-2">
         <div>
-          <p className="text-base font-black uppercase tracking-[0.25em] text-blue-100">
-            Secure Your Family’s Financial Future Now
-          </p>
-          <h2 className="mt-3 text-4xl font-black md:text-6xl">
-            Request your life insurance quote.
-          </h2>
-          <p className="mt-5 max-w-xl text-xl leading-9 text-blue-100">
-            Fill out the form below and William will contact you shortly.
-          </p>
-
-          <div className="mt-8 space-y-4 text-lg font-bold">
-            <p className="flex items-center gap-3"><Phone size={22} /> 859-479-4120</p>
-            <p className="flex items-center gap-3"><Mail size={22} /> williamhousley101@gmail.com</p>
-            <p className="flex items-center gap-3"><BadgeCheck size={22} /> NPN #20254672</p>
-          </div>
+          <p className="text-xs font-black uppercase tracking-[0.25em] text-blue-100">Secure Your Family’s Future</p>
+          <h2 className="mt-3 text-3xl font-black sm:text-4xl">Request a personalized insurance quote.</h2>
+          <p className="mt-4 max-w-xl text-base leading-7 text-blue-100 sm:text-lg">Complete the form and William will contact you to discuss your options.</p>
+          <div className="mt-7 space-y-3 font-bold"><p className="flex items-center gap-3"><Phone size={20} /> 859-479-4120</p><p className="flex items-center gap-3 break-all"><Mail size={20} /> williamhousley101@gmail.com</p><p className="flex items-center gap-3"><BadgeCheck size={20} /> NPN #20254672</p></div>
         </div>
-
-        <form
-          action="https://api.web3forms.com/submit"
-          method="POST"
-          className="rounded-[2rem] bg-white p-6 text-slate-950 shadow-2xl sm:p-8"
-        >
-          <input type="hidden" name="access_key" value={WEB3FORMS_ACCESS_KEY} />
-          <input type="hidden" name="subject" value="New Quote Request - Housley Life & Finances" />
-          <input type="hidden" name="to_email" value="williamhousley101@gmail.com" />
-
-          <h3 className="text-3xl font-black">Request Your Life Insurance Quote</h3>
-
-          <div className="mt-6 grid gap-4">
-            <input name="name" required className="rounded-2xl border border-slate-200 px-5 py-4 text-base outline-none focus:border-blue-500" placeholder="Full Name" />
-            <input name="phone" required className="rounded-2xl border border-slate-200 px-5 py-4 text-base outline-none focus:border-blue-500" placeholder="Phone Number" />
-            <input name="email" type="email" required className="rounded-2xl border border-slate-200 px-5 py-4 text-base outline-none focus:border-blue-500" placeholder="Email Address" />
-            <input name="zip_code" className="rounded-2xl border border-slate-200 px-5 py-4 text-base outline-none focus:border-blue-500" placeholder="ZIP Code" />
-
-            <select name="interest" required className="rounded-2xl border border-slate-200 px-5 py-4 text-base outline-none focus:border-blue-500">
-              <option value="">What are you interested in?</option>
-              <option>Life Insurance</option>
-              <option>Final Expense</option>
-              <option>Mortgage Protection</option>
-              <option>Children's Whole Life</option>
-              <option>Tax-Free Retirement</option>
-              <option>Secure Retirement</option>
-              <option>Infinite Banking</option>
-            </select>
-
-            <textarea name="message" className="min-h-32 rounded-2xl border border-slate-200 px-5 py-4 text-base outline-none focus:border-blue-500" placeholder="Tell us a little about what you need" />
-
-            <button type="submit" className="rounded-full bg-[#020617] px-7 py-4 text-lg font-black text-white transition hover:bg-blue-950">
-              SUBMIT
-            </button>
-          </div>
-
-          <p className="mt-4 text-sm leading-6 text-slate-500">
-            By submitting this form, you agree to be contacted about insurance options.
-          </p>
-        </form>
+        <QuoteForm interest="General Insurance Inquiry" compact />
       </div>
     </section>
   );
 }
 
-function Footer() {
+function QuoteForm({ interest, compact = false }) {
   return (
-    <footer className="bg-[#020617] px-4 py-12 text-slate-400 sm:px-6">
-      <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-3">
-        <div>
-          <img src={logo} alt="Housley Life & Finances Logo" className="h-20 w-auto object-contain" />
-          <p className="mt-5 max-w-sm text-base leading-7">
-            State Licensed & Regulated Insurance Producer. Housley Life & Finances, partnered with Family First Life.
-          </p>
-        </div>
-
-        <div>
-          <h3 className="text-lg font-black text-white">Need Help?</h3>
-          <div className="mt-4 space-y-3 text-base">
-            <p>859-479-4120</p>
-            <p>williamhousley101@gmail.com</p>
-            <p>NPN #20254672</p>
-          </div>
-        </div>
-
-        <div>
-          <h3 className="text-lg font-black text-white">Our Expertise</h3>
-          <div className="mt-4 grid gap-2 text-base">
-            {services.map((service) => (
-              <Link key={service.title} to={service.link} onClick={() => window.scrollTo(0, 0)} className="hover:text-white">
-                {service.title}
-              </Link>
-            ))}
-          </div>
-        </div>
+    <form action="https://api.web3forms.com/submit" method="POST" className={`rounded-3xl bg-white text-slate-950 shadow-xl ${compact ? "p-6" : "bg-slate-100 p-6 sm:p-8"}`}>
+      <input type="hidden" name="access_key" value={WEB3FORMS_ACCESS_KEY} />
+      <input type="hidden" name="subject" value={`New Quote Request - ${interest}`} />
+      <input type="hidden" name="interest" value={interest} />
+      <h3 className="text-2xl font-black">Request Your Quote</h3>
+      <div className="mt-5 grid gap-3">
+        <input name="name" required className="form-control" placeholder="Full Name" />
+        <input name="phone" required className="form-control" placeholder="Phone Number" />
+        <input name="email" type="email" required className="form-control" placeholder="Email Address" />
+        <input name="zip_code" className="form-control" placeholder="ZIP Code" />
+        <textarea name="message" className="form-control min-h-28" placeholder="Tell us what you need" />
+        <button type="submit" className="rounded-full bg-[#020617] px-6 py-3.5 font-black text-white hover:bg-blue-950">SUBMIT</button>
       </div>
+    </form>
+  );
+}
 
-      <div className="mx-auto mt-10 flex max-w-7xl flex-col gap-3 border-t border-white/10 pt-6 text-base md:flex-row md:items-center md:justify-between">
-        <p>Copyright © 2026 Housley Life & Finances. All rights reserved.</p>
-        <p>Privacy Policy | Terms of Service</p>
+function SiteFooter() {
+  return (
+    <footer className="bg-[#05070d] py-10 text-slate-400">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 md:grid-cols-3">
+        <div><img src={logo} alt="Housley Life & Finances" className="h-14 w-auto object-contain" /><p className="mt-4 max-w-sm text-sm leading-6">State Licensed & Regulated Insurance Producer. Housley Life & Finances, partnered with Family First Life.</p></div>
+        <div><h3 className="font-black text-white">Contact</h3><div className="mt-3 space-y-2 text-sm"><p>859-479-4120</p><p className="break-all">williamhousley101@gmail.com</p><p>NPN #20254672</p></div></div>
+        <div><h3 className="font-black text-white">Services</h3><div className="mt-3 grid gap-2 text-sm">{serviceData.slice(0, 5).map((service) => <Link key={service.slug} to={`/${service.slug}`} className="hover:text-white">{service.title}</Link>)}</div></div>
       </div>
+      <div className="mx-auto mt-8 max-w-6xl border-t border-white/10 px-4 pt-6 text-xs sm:px-6">Copyright © 2026 Housley Life & Finances. All rights reserved.</div>
     </footer>
   );
 }
 
-function Stat({ title, text }) {
+function Eyebrow({ children, light = false }) { return <p className={`text-xs font-black uppercase tracking-[0.25em] ${light ? "text-blue-200" : "text-blue-700"}`}>{children}</p>; }
+function SectionTitle({ children, centered = false }) { return <h2 className={`mt-3 text-3xl font-black leading-tight sm:text-4xl ${centered ? "mx-auto max-w-3xl text-center" : ""}`}>{children}</h2>; }
+function Info({ icon: Icon, label, value }) { return <div className="flex gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700"><Icon size={18} /></div><div className="min-w-0"><p className="text-sm font-bold text-slate-500">{label}</p><p className="break-words font-bold text-slate-950">{value}</p></div></div>; }
+
+export default function App() {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-      <p className="text-xl font-black sm:text-2xl">{title}</p>
-      <p className="text-sm text-slate-400">{text}</p>
-    </div>
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      {serviceData.map((service) => <Route key={service.slug} path={`/${service.slug}`} element={<ServicePage service={service} />} />)}
+      <Route path="*" element={<HomePage />} />
+    </Routes>
   );
 }
-
-function Info({ icon: Icon, label, value }) {
-  return (
-    <div className="flex gap-4">
-      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700">
-        <Icon size={20} />
-      </div>
-
-      <div>
-        <p className="text-base font-bold text-slate-500">{label}</p>
-        <p className="break-words text-lg font-bold text-slate-950">{value}</p>
-      </div>
-    </div>
-  );
-
-} 

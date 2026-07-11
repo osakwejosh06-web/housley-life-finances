@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
-import logo from "../assets/logo.png";
+import logo from "../assets/Logo.png";
 import heroImg from "../assets/services/tax-free-retirement.jpg";
 import carrierLogos from "../assets/carrier-logos.png";
 import { Phone, Mail, BadgeCheck, ArrowRight, Check, CheckCircle2, Menu } from "lucide-react";

@@ -7,6 +7,8 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Globe2,
   HeartHandshake,
@@ -153,8 +155,17 @@ function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#05070d]/95 text-white backdrop-blur-xl">
       <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[84px]">
-        <Link to="/" onClick={() => setOpen(false)} className="flex min-w-0 items-center">
-          <img src={logo} alt="Housley Life & Finances" className="h-12 w-auto max-w-[220px] object-contain sm:h-14 sm:max-w-[275px]" />
+        <Link
+          to="/"
+          onClick={() => setOpen(false)}
+          className="relative h-14 w-[210px] shrink-0 overflow-hidden sm:w-[250px]"
+          aria-label="Housley Life & Finances home"
+        >
+          <img
+            src={logo}
+            alt="Housley Life & Finances"
+            className="absolute left-1/2 top-1/2 w-[360px] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain sm:w-[430px]"
+          />
         </Link>
 
         <nav className="hidden items-center gap-1 text-sm font-bold lg:flex">
@@ -380,9 +391,53 @@ function ServicePage({ service }) {
         </div>
       </section>
 
+      {service.slug === "childrens-whole-life" && <ChildrensRateTable />}
+
       <CarrierSection />
       <ContactSection />
     </Layout>
+  );
+}
+
+function ChildrensRateTable() {
+  const rates = [
+    { age: "0–4", coverage25: "$10.02", coverage50: "$19.04" },
+    { age: "5–9", coverage25: "$12.08", coverage50: "$23.17" },
+    { age: "10–14", coverage25: "$13.87", coverage50: "$26.75" },
+    { age: "15–17", coverage25: "$17.87", coverage50: "$34.75" },
+  ];
+
+  return (
+    <section className="bg-slate-50 py-16 sm:py-20">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6">
+        <div className="text-center">
+          <Eyebrow>Sample Monthly Rates</Eyebrow>
+          <SectionTitle centered>Children’s Whole Life coverage examples.</SectionTitle>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+            Mutual of Omaha Children’s Whole Life sample rates provided for illustration.
+          </p>
+        </div>
+
+        <div className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
+          <div className="grid grid-cols-3 bg-[#05070d] px-3 py-4 text-center text-sm font-black text-white sm:px-6 sm:text-base">
+            <p>Age</p>
+            <p>$25,000</p>
+            <p>$50,000</p>
+          </div>
+          {rates.map((rate) => (
+            <div key={rate.age} className="grid grid-cols-3 border-t border-slate-200 px-3 py-4 text-center text-sm font-bold text-slate-800 sm:px-6 sm:py-5 sm:text-base">
+              <p>{rate.age}</p>
+              <p>{rate.coverage25}</p>
+              <p>{rate.coverage50}</p>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-4 text-center text-xs leading-5 text-slate-500 sm:text-sm">
+          Rates and availability may vary by state, underwriting, product version, and carrier guidelines. This information is not a guarantee of coverage.
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -401,43 +456,181 @@ function CarrierSection() {
 }
 
 function BookingSection() {
+  const today = useMemo(() => {
+    const value = new Date();
+    value.setHours(0, 0, 0, 0);
+    return value;
+  }, []);
+
+  const [selectedDate, setSelectedDate] = useState(today);
+  const [visibleMonth, setVisibleMonth] = useState(
+    new Date(today.getFullYear(), today.getMonth(), 1),
+  );
   const [selectedTime, setSelectedTime] = useState("05:00 PM");
-  const times = useMemo(() => ["05:00 PM", "05:30 PM", "06:00 PM", "06:30 PM", "07:00 PM", "07:30 PM"], []);
+
+  const times = useMemo(
+    () => ["05:00 PM", "05:30 PM", "06:00 PM", "06:30 PM", "07:00 PM", "07:30 PM"],
+    [],
+  );
+
+  const monthLabel = visibleMonth.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const calendarCells = useMemo(() => {
+    const year = visibleMonth.getFullYear();
+    const month = visibleMonth.getMonth();
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    return [
+      ...Array.from({ length: firstWeekday }, () => null),
+      ...Array.from({ length: daysInMonth }, (_, index) => new Date(year, month, index + 1)),
+    ];
+  }, [visibleMonth]);
+
+  const formatDate = (date) =>
+    date.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+
+  const isSameDay = (first, second) =>
+    first.getFullYear() === second.getFullYear() &&
+    first.getMonth() === second.getMonth() &&
+    first.getDate() === second.getDate();
+
+  const previousMonth = () => {
+    const candidate = new Date(
+      visibleMonth.getFullYear(),
+      visibleMonth.getMonth() - 1,
+      1,
+    );
+    const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    if (candidate >= currentMonth) setVisibleMonth(candidate);
+  };
+
+  const nextMonth = () =>
+    setVisibleMonth(
+      new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1),
+    );
+
   return (
     <section id="booking" className="scroll-mt-24 bg-white py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-3xl text-center">
           <Eyebrow>Schedule a Meeting</Eyebrow>
           <SectionTitle centered>Ready to plan for your family’s future?</SectionTitle>
-          <p className="mt-4 text-base text-slate-600 sm:text-lg">Choose a time and send William your request.</p>
+          <p className="mt-4 text-base text-slate-600 sm:text-lg">
+            Choose a date and time, then send William your request.
+          </p>
         </div>
-        <div className="mt-10 grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-[.8fr_1.2fr]">
+
+        <div className="mt-10 grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-[.72fr_1.28fr]">
           <div className="bg-slate-50 p-6 sm:p-8">
             <div className="flex items-center gap-4">
-              <img src={williamPhoto} alt="William Housley" className="h-20 w-20 rounded-2xl object-cover object-top" />
-              <div><h3 className="text-xl font-black">William Housley</h3><p className="text-sm text-slate-500">Housley Life & Finances</p></div>
+              <img
+                src={williamPhoto}
+                alt="William Housley"
+                className="h-20 w-20 rounded-2xl object-cover object-top"
+              />
+              <div>
+                <h3 className="text-xl font-black">William Housley</h3>
+                <p className="text-sm text-slate-500">Housley Life & Finances</p>
+              </div>
             </div>
             <div className="mt-6 space-y-3 text-sm font-semibold text-slate-600">
               <p className="flex items-center gap-3"><Clock size={18} /> 30-minute consultation</p>
+              <p className="flex items-center gap-3"><CalendarDays size={18} /> {formatDate(selectedDate)}</p>
               <p className="flex items-center gap-3"><Globe2 size={18} /> Eastern Time</p>
               <p className="flex items-center gap-3"><Phone size={18} /> 859-479-4120</p>
               <p className="flex items-center gap-3 break-all"><Mail size={18} /> williamhousley101@gmail.com</p>
             </div>
           </div>
+
           <form action="https://api.web3forms.com/submit" method="POST" className="p-6 sm:p-8">
             <input type="hidden" name="access_key" value={WEB3FORMS_ACCESS_KEY} />
             <input type="hidden" name="subject" value="New Booking Request - Housley Life & Finances" />
+            <input type="hidden" name="selected_date" value={formatDate(selectedDate)} />
             <input type="hidden" name="selected_time" value={selectedTime} />
-            <h3 className="text-xl font-black">Select a preferred time</h3>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {times.map((time) => <button type="button" key={time} onClick={() => setSelectedTime(time)} className={`rounded-xl border px-3 py-3 text-sm font-bold ${selectedTime === time ? "border-blue-700 bg-blue-700 text-white" : "border-slate-200 hover:border-blue-500"}`}>{time}</button>)}
-            </div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <input name="name" required className="form-control" placeholder="Full Name" />
-              <input name="phone" required className="form-control" placeholder="Phone Number" />
-              <input name="email" type="email" required className="form-control sm:col-span-2" placeholder="Email Address" />
-              <textarea name="message" className="form-control min-h-28 sm:col-span-2" placeholder="How can William help?" />
-              <button type="submit" className="rounded-full bg-blue-700 px-6 py-3.5 font-black text-white hover:bg-blue-800 sm:col-span-2">Send Booking Request</button>
+
+            <div className="grid gap-7 xl:grid-cols-[.92fr_1.08fr]">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-xl font-black">Select a date</h3>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={previousMonth} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 hover:border-blue-500 hover:text-blue-700" aria-label="Previous month">
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button type="button" onClick={nextMonth} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 hover:border-blue-500 hover:text-blue-700" aria-label="Next month">
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                </div>
+                <p className="mt-3 text-center text-sm font-black text-slate-700">{monthLabel}</p>
+                <div className="mt-4 grid grid-cols-7 gap-1 text-center">
+                  {["S", "M", "T", "W", "T", "F", "S"].map((day, index) => (
+                    <span key={`${day}-${index}`} className="py-1 text-xs font-black text-slate-400">{day}</span>
+                  ))}
+                  {calendarCells.map((date, index) => {
+                    if (!date) return <span key={`blank-${index}`} />;
+                    const disabled = date < today;
+                    const selected = isSameDay(date, selectedDate);
+                    return (
+                      <button
+                        type="button"
+                        key={date.toISOString()}
+                        disabled={disabled}
+                        onClick={() => setSelectedDate(date)}
+                        className={`aspect-square rounded-full text-sm font-bold transition ${
+                          selected
+                            ? "bg-blue-700 text-white shadow-md"
+                            : disabled
+                              ? "cursor-not-allowed text-slate-300"
+                              : "text-slate-700 hover:bg-blue-50 hover:text-blue-700"
+                        }`}
+                      >
+                        {date.getDate()}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-4 rounded-xl bg-blue-50 px-4 py-3 text-center text-sm font-bold text-blue-800">
+                  {formatDate(selectedDate)}
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-xl font-black">Select a preferred time</h3>
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-2">
+                  {times.map((time) => (
+                    <button
+                      type="button"
+                      key={time}
+                      onClick={() => setSelectedTime(time)}
+                      className={`rounded-xl border px-3 py-3 text-sm font-bold ${
+                        selectedTime === time
+                          ? "border-blue-700 bg-blue-700 text-white"
+                          : "border-slate-200 hover:border-blue-500"
+                      }`}
+                    >
+                      {time}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                  <input name="name" required className="form-control" placeholder="Full Name" />
+                  <input name="phone" required className="form-control" placeholder="Phone Number" />
+                  <input name="email" type="email" required className="form-control sm:col-span-2" placeholder="Email Address" />
+                  <textarea name="message" className="form-control min-h-28 sm:col-span-2" placeholder="How can William help?" />
+                  <button type="submit" className="rounded-full bg-blue-700 px-6 py-3.5 font-black text-white hover:bg-blue-800 sm:col-span-2">
+                    Send Booking Request
+                  </button>
+                </div>
+              </div>
             </div>
           </form>
         </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { Analytics } from "@vercel/analytics/react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -693,10 +694,13 @@ function Info({ icon: Icon, label, value }) { return <div className="flex gap-3"
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      {serviceData.map((service) => <Route key={service.slug} path={`/${service.slug}`} element={<ServicePage service={service} />} />)}
-      <Route path="*" element={<HomePage />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        {serviceData.map((service) => <Route key={service.slug} path={`/${service.slug}`} element={<ServicePage service={service} />} />)}
+        <Route path="*" element={<HomePage />} />
+      </Routes>
+      <Analytics />
+    </>
   );
 }

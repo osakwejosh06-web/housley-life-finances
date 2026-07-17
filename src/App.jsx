@@ -74,7 +74,7 @@ const serviceData = [
     summary: "Permanent life insurance for children, with future insurability and long-term protection.",
     description:
       "Parents or grandparents can purchase permanent coverage for a child. Policies may build cash value and can include future purchase options, subject to policy terms.",
-    highlights: ["Issue ages from 14 days to 17 years", "$5,000–$50,000 face amounts", "No medical exam", "Future purchase options"],
+    highlights: ["Issue ages from 14 days after birth to 17 years old", "$5,000–$50,000 face amounts", "No medical exam", "Future purchase options"],
   },
   {
     slug: "tax-free-retirement",
@@ -466,12 +466,62 @@ function BookingSection() {
   const [visibleMonth, setVisibleMonth] = useState(
     new Date(today.getFullYear(), today.getMonth(), 1),
   );
-  const [selectedTime, setSelectedTime] = useState("05:00 PM");
+  const [selectedTime, setSelectedTime] = useState("");
 
-  const times = useMemo(
-    () => ["05:00 PM", "05:30 PM", "06:00 PM", "06:30 PM", "07:00 PM", "07:30 PM"],
+  const availabilityByDay = useMemo(
+    () => ({
+      0: { start: "1:00 PM", end: "6:30 PM" },   // Sunday
+      1: { start: "8:30 AM", end: "9:00 PM" },   // Monday
+      2: { start: "9:00 AM", end: "8:00 PM" },   // Tuesday
+      3: { start: "8:30 AM", end: "9:00 PM" },   // Wednesday
+      4: { start: "9:00 AM", end: "8:00 PM" },   // Thursday
+      5: { start: "8:30 AM", end: "9:00 PM" },   // Friday
+      6: { start: "10:00 AM", end: "6:30 PM" },  // Saturday
+    }),
     [],
   );
+
+  const times = useMemo(() => {
+    const parseTime = (value) => {
+      const [time, period] = value.split(" ");
+      let [hours, minutes] = time.split(":").map(Number);
+
+      if (period === "PM" && hours !== 12) hours += 12;
+      if (period === "AM" && hours === 12) hours = 0;
+
+      return hours * 60 + minutes;
+    };
+
+    const formatTime = (totalMinutes) => {
+      const hours24 = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      const period = hours24 >= 12 ? "PM" : "AM";
+      const hours12 = hours24 % 12 || 12;
+
+      return `${hours12.toString().padStart(2, "0")}:${minutes
+        .toString()
+        .padStart(2, "0")} ${period}`;
+    };
+
+    const availability = availabilityByDay[selectedDate.getDay()];
+    const startMinutes = parseTime(availability.start);
+    const endMinutes = parseTime(availability.end);
+    const slots = [];
+
+    // Each consultation lasts 30 minutes, so the final appointment
+    // begins 30 minutes before the stated closing time.
+    for (let minutes = startMinutes; minutes + 30 <= endMinutes; minutes += 30) {
+      slots.push(formatTime(minutes));
+    }
+
+    return slots;
+  }, [availabilityByDay, selectedDate]);
+
+  useEffect(() => {
+    setSelectedTime((currentTime) =>
+      times.includes(currentTime) ? currentTime : times[0] || "",
+    );
+  }, [times]);
 
   const monthLabel = visibleMonth.toLocaleDateString("en-US", {
     month: "long",
@@ -604,7 +654,7 @@ function BookingSection() {
 
               <div>
                 <h3 className="text-xl font-black">Select a preferred time</h3>
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-2">
+                <div className="mt-4 grid max-h-[320px] grid-cols-2 gap-3 overflow-y-auto pr-2 sm:grid-cols-3 xl:grid-cols-2">
                   {times.map((time) => (
                     <button
                       type="button"
@@ -698,5 +748,6 @@ export default function App() {
       {serviceData.map((service) => <Route key={service.slug} path={`/${service.slug}`} element={<ServicePage service={service} />} />)}
       <Route path="*" element={<HomePage />} />
     </Routes>
+
   );
 }
